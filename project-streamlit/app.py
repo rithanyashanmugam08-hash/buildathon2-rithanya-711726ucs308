@@ -1,59 +1,112 @@
-"""
-My Buildathon 2 project (Streamlit)
-TODO: change this line to your project name
 
-Run (terminal inside the project-streamlit folder):
-    streamlit run app.py
-
-This boilerplate already works: you type something, click Add, and it shows a list.
-Keep the 7-part structure, and replace the example parts with YOUR idea.
-"""
 import streamlit as st
+import pandas as pd
 
-# ---------- 1. Page setup ----------
-# TODO: your app's name and an emoji
-st.set_page_config(page_title="My Project", page_icon="🚀")
+# Page configuration
+st.set_page_config(
+    page_title="Expense Tracker",
+    page_icon="💰",
+    layout="wide"
+)
 
+# Initialize session state
+if "expenses" not in st.session_state:
+    st.session_state.expenses = []
 
-# ---------- 2. Memory (session_state) ----------
-# Everything your app must REMEMBER between clicks goes here.
-# (Remember: every click reruns this whole file from the top.)
-# TODO: add what your app needs, e.g. st.session_state.score = 0
-if "entries" not in st.session_state:
-    st.session_state.entries = []
+# Title
+st.title("💰 Personal Expense Tracker")
+st.write("Track your daily expenses easily and manage your money!")
 
+st.divider()
 
-# ---------- 3. Sidebar (optional) ----------
-with st.sidebar:
-    st.header("About")
-    st.write("TODO: one line about your app, and your name")
+# Add Expense Section
+st.header("➕ Add New Expense")
 
+with st.form("expense_form"):
+    col1, col2, col3 = st.columns(3)
 
-# ---------- 4. Title ----------
-st.title("🚀 My Project")
-st.caption("TODO: say in one sentence what your app does")
+    with col1:
+        expense_name = st.text_input("Expense Name")
 
+    with col2:
+        amount = st.number_input(
+            "Amount (₹)",
+            min_value=0.0,
+            step=10.0
+        )
 
-# ---------- 5. Inputs ----------
-# TODO: replace with your inputs (text_input, number_input, selectbox, slider...)
-text = st.text_input("Type something")
+    with col3:
+        category = st.selectbox(
+            "Category",
+            ["Food", "Travel", "Study"]
+        )
 
+    submitted = st.form_submit_button("Add Expense")
 
-# ---------- 6. Action + logic ----------
-# TODO: replace with what should happen when the user clicks
-if st.button("Add"):
-    if text:
-        st.session_state.entries.append(text)
-        st.success(f"Added: {text}")
-    else:
-        st.warning("Please type something first.")
+    if submitted:
+        if expense_name.strip() and amount > 0:
+            st.session_state.expenses.append({
+                "Expense Name": expense_name,
+                "Amount": amount,
+                "Category": category
+            })
+            st.success("Expense added successfully!")
+        else:
+            st.error("Please enter a valid name and amount.")
 
+st.divider()
 
-# ---------- 7. Output ----------
-# TODO: show your results: st.write, st.metric, st.table, st.bar_chart...
-st.subheader("Your items")
-if st.session_state.entries:
-    for number, item in enumerate(st.session_state.entries, start=1):
-        st.write(f"{number}. {item}")
+# View Expenses Section
+st.header("📋 Your Expenses")
+
+if st.session_state.expenses:
+
+    df = pd.DataFrame(st.session_state.expenses)
+
+    st.dataframe(
+        df,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    # Total Spent
+    total = df["Amount"].sum()
+
+    st.divider()
+    st.header("📊 Expense Summary")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.metric("Total Spent", f"₹{total:.2f}")
+
+    with col2:
+        st.metric("Number of Expenses", len(df))
+
+    # Category-wise totals
+    st.subheader("Category-wise Spending")
+
+    category_totals = df.groupby("Category")["Amount"].sum()
+
+    st.bar_chart(category_totals)
+
+    # Delete expenses
+    st.divider()
+    st.subheader("🗑️ Delete an Expense")
+
+    selected = st.selectbox(
+        "Select expense to delete",
+        range(len(df)),
+        format_func=lambda i: f"{df.iloc[i]['Expense Name']} - ₹{df.iloc[i]['Amount']:.2f}"
+    )
+
+    if st.button("Delete Selected Expense"):
+        st.session_state.expenses.pop(selected)
+        st.rerun()
+
 else:
-    st.info("Nothing yet. Add something above!")
+    st.info("No expenses added yet. Start by adding your first expense!")
+
+# Footer
+st.divider()
+st.caption("Expense Tracker | Built using Python and Streamlit")
